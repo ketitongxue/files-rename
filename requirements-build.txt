@@ -1,0 +1,6 @@
+# 打包成单个可执行文件时使用（见 packaging/ 目录）
+# 安装：pip install -r requirements-build.txt
+-r requirements.txt
+pyinstaller>=6.0
+# 打包时带上 HEIC 支持，打出来的程序就能直接读 iPhone 照片
+pillow-heif>=0.16

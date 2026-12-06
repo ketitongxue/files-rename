@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "files-rename"
+version = "0.1.0"
+description = "本地图片自动重命名工具：读取 Excel 内嵌截图，用 OpenCV SIFT 匹配文件，人工确认后按目标文件名重命名"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "opencv-python>=4.8",
+    "openpyxl>=3.1",
+    "pillow>=10",
+]
+
+[project.optional-dependencies]
+# 需要匹配 iPhone 的 HEIC/HEIF 照片时安装：pip install -e ".[heic]"
+heic = ["pillow-heif>=0.16"]
+dev = ["pytest>=8"]
+# 打包成单个可执行文件时安装（见 packaging/ 目录）：pip install -e ".[build]"
+build = ["pyinstaller>=6.0", "pillow-heif>=0.16"]
+
+[project.scripts]
+files-rename = "files_rename.app:main"
+
+[tool.setuptools.packages.find]
+include = ["files_rename*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
