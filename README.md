@@ -281,10 +281,12 @@ result = apply_plan(plan, Path("logs"))  # 执行，并把改名记录写到 log
 
 | 系统 | 产物 | 怎么得到 |
 |---|---|---|
-| Windows | `dist\files-rename.exe`（单个文件） | 必须在 Windows 上打包：双击 `packaging\build_windows.bat` |
+| Windows | `dist\files-rename.exe`（单个文件） | 在 Windows 电脑上双击 `packaging\build_windows.bat`，或者用 GitHub Actions 云端打包 |
 | macOS | `dist/files-rename.app` | 在 macOS 上运行 `bash packaging/build_macos.sh` |
 
-PyInstaller 不能跨平台：在哪个系统上打包，就得到哪个系统的程序。所以 Windows 的 exe 需要一台 Windows 电脑。
+PyInstaller 不能跨平台：在哪个系统上打包，就得到哪个系统的程序。
+
+**用 GitHub 云端打包 Windows 版（手边没有 Windows 电脑时）**：仓库自带工作流 `.github/workflows/build-windows-exe.yml`，会在 GitHub 的 Windows 服务器上先运行全部测试，再打包，最后让新打出来的 exe 做一遍自检。打开仓库页面 → **Actions** → 左侧选 **Build Windows exe** → **Run workflow**，等几分钟后在运行页面底部的 **Artifacts** 里下载。每次把代码推到 `main` 分支也会自动运行一遍。
 
 **Windows**：装好 Python 3.10 或更高版本（带 tkinter，见「安装」），把整个项目文件夹拷到 Windows 上，双击 `packaging\build_windows.bat`。脚本会新建一个独立的虚拟环境 `.venv-build`、安装依赖、打包，最后让新打出来的 exe 做一遍自检，大约 5 分钟。
 
@@ -360,7 +362,7 @@ pip install -e ".[dev]"
 python -m pytest
 ```
 
-共 215 个测试，约 40 秒，覆盖 Excel 解析、扫描、解码、特征、匹配、流程、重命名与撤销、程序入口，以及界面（用真实的 Tk 窗口驱动完整流程，期间会短暂弹出一个窗口）。没有图形环境（例如没有显示器的服务器）时界面测试自动跳过。
+共 217 个测试，约 40 秒（在 macOS 和 Windows 上都运行过），覆盖 Excel 解析、扫描、解码、特征、匹配、流程、重命名与撤销、程序入口，以及界面（用真实的 Tk 窗口驱动完整流程，期间会短暂弹出一个窗口）。没有图形环境（例如没有显示器的服务器）时界面测试自动跳过；个别只适用于某一个系统的用例，在另一个系统上自动跳过。
 
 ## 后续计划：视频匹配
 

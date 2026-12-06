@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import sys
 
 import pytest
 
@@ -135,15 +136,28 @@ def test_duplicate_targets_with_skip_policy_keeps_only_the_first(tmp_path):
     assert statuses(actions) == [ActionStatus.READY, ActionStatus.SKIP]
 
 
-def test_name_comparison_ignores_case_and_unicode_form(tmp_path):
+def test_name_comparison_ignores_case(tmp_path):
     src = touch(tmp_path / "IMG_0001.jpg")
     touch(tmp_path / "ABC.JPG")
     assert build_plan([h.make_item(src, "abc")])[0].dst.name == "abc (1).jpg"
 
-    src2 = touch(tmp_path / "IMG_0002.jpg")
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Windows 的文件系统把 é 的两种写法当成两个不同的名字，不会互相占用")
+def test_name_comparison_ignores_unicode_form(tmp_path):
+    """macOS 的文件系统把 é 的两种写法（单个字符，或 e 加组合重音符）当成同一个名字，所以算重名。"""
+    src = touch(tmp_path / "IMG_0002.jpg")
     touch(tmp_path / "cafe\u0301.jpg")  # 磁盘上的 é 是「e + 组合重音符」（NFD）
-    action = build_plan([h.make_item(src2, "caf\u00e9")])[0]  # Excel 里的 é 是单个字符（NFC）
+    action = build_plan([h.make_item(src, "caf\u00e9")])[0]  # Excel 里的 é 是单个字符（NFC）
     assert action.dst.name == "caf\u00e9 (1).jpg"
+
+
+@pytest.mark.skipif(not sys.platform.startswith("win"), reason="只有 Windows 的文件系统区分 é 的两种写法")
+def test_unicode_forms_are_different_names_on_windows(tmp_path):
+    """Windows 上「café.jpg」不会被「cafe + 组合重音符.jpg」占用，直接用目标文件名，不加序号。"""
+    src = touch(tmp_path / "IMG_0002.jpg")
+    touch(tmp_path / "cafe\u0301.jpg")
+    action = build_plan([h.make_item(src, "caf\u00e9")])[0]
+    assert action.dst.name == "caf\u00e9.jpg"
 
 
 def test_same_source_cannot_be_renamed_twice(tmp_path):

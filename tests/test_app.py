@@ -65,7 +65,8 @@ def test_output_is_discarded_only_when_nobody_can_see_it(tmp_path):
     这两种情况打印没人看得到，要改弹窗。重定向到文件或管道时照常打印。"""
     assert app._output_is_discarded(None)
     with open(os.devnull, "w") as devnull:
-        assert app._output_is_discarded(devnull)
+        # Windows 把空设备 NUL 也报告成终端，区分不出来；那里不带控制台的程序输出流是 None，上面已经判断
+        assert app._output_is_discarded(devnull) is (not sys.platform.startswith("win"))
     with open(tmp_path / "out.txt", "w") as output:
         assert not app._output_is_discarded(output)
     assert not app._output_is_discarded(sys.stdout)  # pytest 接管的输出

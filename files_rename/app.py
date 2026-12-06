@@ -39,6 +39,8 @@ def _output_is_discarded(stream) -> bool:
     """
     if stream is None:
         return True
+    if sys.platform.startswith("win"):
+        return False  # Windows 把空设备 NUL 也报告成终端，区分不出来；而不带控制台的程序输出流是 None，上面已经判断
     try:
         return stat.S_ISCHR(os.fstat(stream.fileno()).st_mode) and not stream.isatty()
     except (OSError, ValueError, AttributeError):  # 重定向到文件或管道、或者是个替身对象：都当作能看到

@@ -89,7 +89,12 @@ class BatchResult:
 
 
 def _claim_key(name: str) -> str:
-    """比较文件名是否相同时使用的键：忽略大小写和 Unicode 归一化方式（与 macOS、Windows 的行为一致）。"""
+    """同一次计划里比较文件名是否相同的键：忽略大小写，也忽略 Unicode 归一化方式的差异。
+
+    Windows 和 macOS 的文件系统都不区分大小写。Unicode 归一化（é 是单个字符还是 e 加重音符）
+    只有 macOS 会当成同一个名字，Windows 不会；这里统一忽略，免得一次操作里出现两个看起来一模一样的文件名。
+    磁盘上已有的文件是否占用名字，以文件系统自己的判断为准（见 _occupied）。
+    """
     return unicodedata.normalize("NFD", name).casefold()
 
 

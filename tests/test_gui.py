@@ -39,6 +39,15 @@ def row(app, item):
     return app.tree.item(f"row{item.shot.index}", "values")
 
 
+def confident(values, status="已匹配") -> bool:
+    """结果行是不是「status」这个状态，并且置信度在 95 分以上。
+
+    不比较具体的分数：不同系统上 OpenCV 的计算结果有个位数的差异（同一个场景在 macOS 上是 99，
+    在 Windows 上可能是 98）。
+    """
+    return values[4] == status and values[5].isdigit() and int(values[5]) >= 95
+
+
 def by_name(app, name):
     return next(item for item in app.items if item.shot.target_name == name)
 
@@ -158,9 +167,9 @@ def test_matching_fills_table_and_plan(app, scene):
     assert [row(app, item)[0] for item in items] == ["☑", "☑", "☐", "☑", "☑", "☑", "☐", "☐", "☐"]
 
     zhang = by_name(app, "张三")
-    assert row(app, zhang)[3:9] == (
-        "张三", "已匹配", "99", "IMG_0001.jpg", "张三.jpg", "同一文件也是第 8 条记录的匹配结果，请核对",
-    )
+    zhang_values = row(app, zhang)
+    assert confident(zhang_values) and zhang_values[3] == "张三"
+    assert zhang_values[6:9] == ("IMG_0001.jpg", "张三.jpg", "同一文件也是第 8 条记录的匹配结果，请核对")
     assert app.tree.item("row1", "tags") == ("warn",)
     assert row(app, by_name(app, "王五"))[6] == "旅行/IMG_0101.jpg"
     assert row(app, by_name(app, "孙七"))[4] == "置信度低"
@@ -268,7 +277,9 @@ def test_toggling_and_editing_update_the_plan(app, scene):
 
     app.set_target_name(blank, "新人")
     assert blank.included is True
-    assert row(app, blank)[3:9] == ("新人", "已匹配", "99", "IMG_0003.jpg", "新人.jpg", "")
+    blank_values = row(app, blank)
+    assert confident(blank_values) and blank_values[3] == "新人"
+    assert blank_values[6:9] == ("IMG_0003.jpg", "新人.jpg", "")
 
     zhou, zhang = by_name(app, "周八"), by_name(app, "张三")
     assert app.set_included(zhou, True) is True  # 同一个文件以最后一次选择为准
@@ -332,7 +343,7 @@ def test_manual_file_assignment(app, scene):
 
     app.clear_manual_file(li)
     assert li.manual_file is None and li.effective_status is MatchStatus.MATCHED and li.matched_path == automatic
-    assert row(app, li)[4:6] == ("已匹配", "99")
+    assert confident(row(app, li))
 
 
 # ---------- 重命名与撤销 ----------
@@ -346,7 +357,7 @@ def test_rename_and_undo_through_window(app, scene, tmp_path):
     result = app.perform_rename()
     assert result.summary == "成功改名 5 个"
     zhang = by_name(app, "张三")
-    assert row(app, zhang)[4:8] == ("已改名", "99", "张三.jpg", "张三.jpg")
+    assert confident(row(app, zhang), "已改名") and row(app, zhang)[6:8] == ("张三.jpg", "张三.jpg")
     assert app.tree.item("row1", "tags") == ("done",)
     assert (folder / "张三.jpg").exists() and (folder / "旅行" / "王五.jpg").exists()
     assert (folder / "赵六 (1).jpg").exists() and not (folder / "IMG_0001.jpg").exists()
