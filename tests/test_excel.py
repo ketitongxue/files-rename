@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import datetime
 import io
+import re
+import zipfile
 
 import pytest
 from openpyxl import Workbook
@@ -216,6 +218,38 @@ def test_numeric_name_cells(tmp_path):
     book = load_workbook_images(path)
     book.assign_target_names()
     assert [img.target_name for img in book.images] == ["1001", "1002"]
+
+
+def shrink_declared_range(path, ref="A1"):
+    """把工作表里登记的使用范围（<dimension>）改小，模拟只登记了 A1 的文件。"""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(path) as source, zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as target:
+        for info in source.infolist():
+            data = source.read(info.filename)
+            if info.filename.startswith("xl/worksheets/sheet"):
+                data = re.sub(rb'<dimension ref="[^"]*"', f'<dimension ref="{ref}"'.encode(), data)
+            target.writestr(info, data)
+    path.write_bytes(buffer.getvalue())
+
+
+def test_cells_outside_declared_range_are_read(tmp_path):
+    """有的软件保存时把使用范围（<dimension>）只登记成 A1。只读模式下的 openpyxl 默认只读这个范围，
+    截图旁边的目标文件名会整个漏掉，表现为「未能自动识别文件名列」。"""
+    path = save_floating_workbook(
+        tmp_path / "范围偏小.xlsx",
+        [("名单", ["张三", "李四"])],
+        header=("截图", "目标文件名"),
+        name_col=2,
+        image_col=1,
+        index_col=None,
+    )
+    shrink_declared_range(path)
+    book = load_workbook_images(path)
+    assert book.assign_target_names() == 2
+    assert book.name_column_reason == "自动识别：B 列「目标文件名」（2/2 行有值）"
+    assert [img.target_name for img in book.images] == ["张三", "李四"]
+    assert book.headers() == {1: "截图", 2: "目标文件名"}
+    assert book.column_options() == [(1, "A 列 · 截图"), (2, "B 列 · 目标文件名")]
 
 
 def test_explicit_name_column_forms(floating_book):

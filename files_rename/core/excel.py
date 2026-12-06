@@ -526,6 +526,9 @@ class ExcelWorkbook:
             for ws in wb.worksheets:
                 if ws.title not in wanted or not hasattr(ws, "iter_rows"):
                     continue
+                # 只读模式默认只读文件里登记的使用范围（<dimension>），有的软件只登记了 A1，
+                # 会把截图旁边的目标文件名整个漏掉。清除登记的范围，按文件里实际有的单元格读取
+                ws.reset_dimensions()
                 table: dict[int, dict[int, str]] = {}
                 for row in ws.iter_rows():
                     # 只读模式下空单元格（EmptyCell）没有 row 属性，从行内任一非空单元格取行号
